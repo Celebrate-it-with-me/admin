@@ -1,11 +1,10 @@
 name: CI
 
+# Only on pull requests (the merge does not repeat the run) and by hand before tagging a release.
 on:
   pull_request:
     branches: [develop, main, 'release/**']
-  push:
-    branches: [develop, main, 'release/**']
-    tags: ['v*']
+  workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.ref }}
