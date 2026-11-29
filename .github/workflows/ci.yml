@@ -1,0 +1,38 @@
+name: CI
+
+# Only on pull requests (the merge does not repeat the run) and by hand before tagging a release.
+on:
+  pull_request:
+    branches: [develop, main, 'release/**']
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  lint-test-build:
+    name: Lint, unit tests and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      # `npm run lint` passes --fix and would rewrite files in CI: call ESLint directly.
+      - name: Lint
+        run: npx eslint .
+      - name: Unit tests
+        run: npm run test:unit -- --maxWorkers=2
+      - name: Type check and build
+        run: npm run build
+        env:
+          VITE_API_URL: https://api.staging.quinvite.com/
+          VITE_APP_URL: https://app.staging.quinvite.com
+          VITE_BASE_URL: https://app.staging.quinvite.com
