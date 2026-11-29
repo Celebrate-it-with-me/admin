@@ -66,6 +66,8 @@ export default defineConfig({
   // Unit tests: `npm run test:unit` (see README). No network: axios is mocked in each test.
   test: {
     environment: 'jsdom',
+    // vmThreads builds jsdom once per worker, each file keeps its own VM context (measured: 32 s -> 27 s on threads -> 17 s, 565 tests green in 3 runs).
+    pool: 'vmThreads',
     include: ['src/**/*.{test,spec}.ts'],
     setupFiles: ['./src/test/setup.ts'],
     css: false,
