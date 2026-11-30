@@ -8,11 +8,12 @@ const push = vi.hoisted(() => vi.fn())
 vi.mock('vue-router', () => ({ useRouter: () => ({ push }) }))
 const store = vi.hoisted(() => ({ perms: ['admin.users.view', 'admin.events.view', 'admin.purchases.manage'] as string[] }))
 vi.mock('@/store/currentUser', () => ({ useCurrentUserStore: () => ({ can: (p?: string) => !p || store.perms.includes(p) }) }))
-const display = vi.hoisted(() => ({ xs: null as unknown as { value: boolean } }))
+const display = vi.hoisted(() => ({ xs: null as unknown as { value: boolean }, mdAndUp: null as unknown as { value: boolean } }))
 vi.mock('vuetify', async orig => {
   const { ref } = await import('vue')
   display.xs = ref(false)
-  return { ...(await orig<typeof import('vuetify')>()), useDisplay: () => ({ xs: display.xs }) }
+  display.mdAndUp = ref(true)
+  return { ...(await orig<typeof import('vuetify')>()), useDisplay: () => ({ xs: display.xs, mdAndUp: display.mdAndUp }) }
 })
 
 import GlobalSearch from './GlobalSearch.vue'
@@ -36,6 +37,7 @@ beforeEach(() => {
   push.mockReset()
   store.perms = ['admin.users.view', 'admin.events.view', 'admin.purchases.manage']
   display.xs.value = false
+  display.mdAndUp.value = true
 })
 afterEach(() => { vi.useRealTimers(); document.body.innerHTML = '' })
 
@@ -179,6 +181,7 @@ describe('GlobalSearch', () => {
 
   it('on a phone it is an icon button and a full-screen dialog with a close button', async () => {
     display.xs.value = true
+    display.mdAndUp.value = false
     const w = mountIt()
     expect(w.find('button.trigger').exists()).toBe(false)
     await w.find('button[aria-label="Buscar"]').trigger('click')
@@ -221,4 +224,15 @@ describe('GlobalSearch', () => {
     expect(mountIt().find('.kbd').text()).toBe('⌘K')
     spy.mockRestore()
   })
+
+  it('on a tablet it is an icon button too, but the dialog is not full screen', async () => {
+    display.mdAndUp.value = false
+    const w = mountIt()
+    expect(w.find('button.trigger').exists()).toBe(false)
+    await w.find('button[aria-label="Buscar"]').trigger('click')
+    await flushPromises()
+    expect(field()).not.toBeNull()
+    expect(document.body.querySelector('.v-dialog--fullscreen')).toBeNull()
+  })
 })
+

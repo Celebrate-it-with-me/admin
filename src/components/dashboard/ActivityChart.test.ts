@@ -97,4 +97,13 @@ describe('ActivityChart', () => {
     expect(w.findAll('.xlabel')).toHaveLength(3)
     if (desc) Object.defineProperty(HTMLElement.prototype, 'clientWidth', desc); else delete (HTMLElement.prototype as unknown as Record<string, unknown>).clientWidth
   })
+
+  it('has whole-number ticks for low counts and whole-dollar ticks for money', async () => {
+    const low = { dates, metrics: { signups: metric([1, 3, 2], [0, 1, 1]), revenueCents: metric([0, 150, 50], [0, 0, 0]) } }
+    const w = chart({ series: low })
+    const ticks = () => w.findAll('.grid text').map(t => t.text())
+    expect(ticks()).toEqual(['0', '1', '2', '3', '4'])
+    await w.findAll('.chip')[1].trigger('click')
+    expect(ticks()).toEqual(['$0', '$1', '$2', '$3', '$4'])
+  })
 })

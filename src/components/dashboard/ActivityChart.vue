@@ -39,7 +39,13 @@ const dates = computed(() => props.series?.dates ?? [])
 /** Nothing happened in any metric, in either period: no chart, a message instead. */
 const quiet = computed(() => Object.values(props.series?.metrics ?? {}).every(m => !m || [...m.current, ...m.previous].every(v => !v)))
 const blockState = computed<BlockState>(() => (props.state === 'ready' && (dates.value.length < 2 || quiet.value) ? 'empty' : props.state))
-const scale = computed(() => niceScale(Math.max(0, ...data.value.current, ...data.value.previous)))
+// Counts get whole-number ticks; money is scaled in whole dollars (the values are cents).
+const scale = computed(() => {
+  const max = Math.max(0, ...data.value.current, ...data.value.previous)
+  const unit = money.value ? 100 : 1
+  const s = niceScale(max / unit, 4, true)
+  return { top: s.top * unit, values: s.values.map(v => v * unit) }
+})
 const inner = computed(() => ({ w: Math.max(80, width.value - M.left - M.right), h: HEIGHT - M.top - M.bottom }))
 
 const x = (i: number) => M.left + (i / (dates.value.length - 1)) * inner.value.w

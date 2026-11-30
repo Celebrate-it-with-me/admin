@@ -131,6 +131,26 @@ describe('MainDashboardView', () => {
     expect(w.text()).toContain('Todavía no hay uso real')
   })
 
+  it('with the next-seven-days endpoint answering 500, only that block shows an error with "Reintentar"', async () => {
+    http.get.mockImplementation((url: string) => (url === 'dashboard'
+      ? Promise.resolve({ data: { data: dashboard() } })
+      : Promise.reject({ response: { status: 500 } })))
+    const w = await render()
+    const alerts = w.findAll('[role="alert"]')
+    expect(alerts).toHaveLength(1)
+    expect(alerts[0].text()).toContain('Reintentar')
+    expect(alerts[0].element.closest('section')!.querySelector('h2')!.textContent).toBe('Próximos eventos')
+    // everything else keeps its content
+    expect(w.text()).toContain('Actividad por día')
+    expect(w.findAll('.skeleton')).toHaveLength(0)
+    expect(w.text()).toContain('Cuentas nuevas')
+    http.get.mockImplementation(reply())
+    await alerts[0].find('button').trigger('click')
+    await flushPromises()
+    expect(w.findAll('[role="alert"]')).toHaveLength(0)
+    expect(w.text()).toContain('XV de Valentina')
+  })
+
   it('retries the next seven days and the pending counters on their own', async () => {
     http.get.mockImplementation((url: string) => (url === 'dashboard' ? Promise.resolve({ data: { data: dashboard() } }) : Promise.reject(new Error('x'))))
     pendingState.status = 'error'

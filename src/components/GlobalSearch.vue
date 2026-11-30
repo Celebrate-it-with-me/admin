@@ -10,7 +10,7 @@ import type { SearchResults } from '@/types'
 
 const router = useRouter()
 const user = useCurrentUserStore()
-const { xs } = useDisplay()
+const { xs, mdAndUp } = useDisplay()
 
 const open = ref(false)
 const trigger = ref<HTMLElement | { $el: HTMLElement } | null>(null)
@@ -92,7 +92,7 @@ const announce = computed(() => {
 
 <template>
   <template v-if="allowed">
-    <button v-if="!xs" ref="trigger" type="button" class="trigger" aria-haspopup="dialog" @click="open = true">
+    <button v-if="mdAndUp" ref="trigger" type="button" class="trigger" aria-haspopup="dialog" @click="open = true">
       <v-icon icon="mdi-magnify" size="18" aria-hidden="true" />
       <span class="trigger__text">Buscar cuenta, evento o pago…</span>
       <kbd class="kbd">{{ mac ? '⌘K' : 'Ctrl K' }}</kbd>
