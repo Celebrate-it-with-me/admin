@@ -5,12 +5,19 @@ import { flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { mountUi } from '@/test/mount'
 
+const display = vi.hoisted(() => ({ mdAndUp: null as unknown as { value: boolean } }))
+vi.mock('vuetify', async orig => {
+  const { ref } = await import('vue')
+  display.mdAndUp = ref(true)
+  const real = await orig<typeof import('vuetify')>()
+  return { ...real, useDisplay: () => ({ ...real.useDisplay(), mdAndUp: display.mdAndUp }) }
+})
 const route = reactive({ name: 'MainDashboard', path: '/dashboard', meta: { pageTitle: 'Inicio' } as Record<string, unknown> })
 vi.mock('vue-router', () => ({ useRoute: () => route, useRouter: () => ({ push: me.push }) }))
 vi.mock('@/services/axios', () => ({ API: { get: vi.fn() } }))
 vi.mock('@/modules', () => ({ builtKeys: new Set(['Support', 'Health', 'Events']) }))
-const me = vi.hoisted(() => ({ perms: new Set<string>(), logout: vi.fn(), push: vi.fn() }))
-vi.mock('@/store/currentUser', () => ({ useCurrentUserStore: () => ({ user: { email: 'a@b.co' }, can: (p?: string) => !p || me.perms.has(p), logout: me.logout }) }))
+const me = vi.hoisted(() => ({ perms: new Set<string>(), email: 'a@b.co' as string | undefined, logout: vi.fn(), push: vi.fn() }))
+vi.mock('@/store/currentUser', () => ({ useCurrentUserStore: () => ({ get user() { return { email: me.email } }, can: (p?: string) => !p || me.perms.has(p), logout: me.logout }) }))
 const pending = reactive({ supportNew: 0, health: null as null | { status: string }, start: vi.fn(), stop: vi.fn() })
 vi.mock('@/store/pending', () => ({ usePendingStore: () => pending }))
 
@@ -25,6 +32,8 @@ const render = async () => {
 
 beforeEach(() => {
   setActivePinia(createPinia())
+  display.mdAndUp.value = true
+  me.email = 'a@b.co'
   me.perms = new Set(['admin.dashboard.view', 'admin.events.view', 'admin.support.manage', 'admin.system.health', 'admin.users.view'])
   pending.supportNew = 0
   pending.health = null
@@ -34,18 +43,33 @@ beforeEach(() => {
 })
 
 describe('Dashboard layout', () => {
-  it('shows "Admin / <page>" with the page as the h1 and the search', async () => {
+  it('on Inicio the last crumb is plain text (the greeting is the h1) and the search is there', async () => {
     const w = await render()
     expect(w.find('nav[aria-label="Ruta"]').text()).toContain('Admin /')
-    expect(w.find('h1').text()).toBe('Inicio')
+    expect(w.find('.crumbs__current').text()).toBe('Inicio')
+    expect(w.find('.crumbs__current').attributes('aria-current')).toBe('page')
+    expect(w.find('h1').exists()).toBe(false)
     expect(w.find('global-search-stub').exists()).toBe(true)
   })
 
-  it('keeps every section open (D3), including Sistema', async () => {
+  it('on every other page the title stays the h1', async () => {
+    route.name = 'Users'
+    route.meta = { pageTitle: 'Usuarios' }
     const w = await render()
-    const open = w.findAll('.v-list-group--open > .v-list-item .v-list-item-title').map(t => t.text())
-    expect(open).toEqual(expect.arrayContaining(['Operación', 'Sistema']))
-    expect(open.length).toBe(w.findAll('.v-list-group').length)
+    expect(w.findAll('h1')).toHaveLength(1)
+    expect(w.find('h1').text()).toBe('Usuarios')
+    expect(w.find('.crumbs__current').exists()).toBe(false)
+    route.name = 'MainDashboard'
+    route.meta = { pageTitle: 'Inicio' }
+  })
+
+  it('shows every section as a heading with its items, nothing folds', async () => {
+    const w = await render()
+    const titles = w.findAll('.section__title').map(t => t.text())
+    expect(titles).toEqual(expect.arrayContaining(['Operación', 'Sistema']))
+    expect(w.findAll('.v-list-group').length).toBe(0)
+    expect(w.text()).toContain('Salud del sistema')
+    expect(w.text()).toContain('Inicio')
   })
 
   it('starts the counters on entering and stops them on leaving', async () => {
@@ -108,10 +132,41 @@ describe('Dashboard layout', () => {
     expect(me.push).toHaveBeenCalledWith({ name: 'Home' })
   })
 
-  it('highlights the section of the page you are on', async () => {
-    route.name = 'Users'
+  describe('on a phone', () => {
+    it('has a button for the menu, starts closed and closes after choosing a page', async () => {
+      display.mdAndUp.value = false
+      const { useAppStore } = await import('@/store/app')
+      const w = await render()
+      const store = useAppStore()
+      expect(store.navigationDrawer).toBe(false)
+      await w.find('button[aria-label="Abrir el menú"]').trigger('click')
+      expect(store.navigationDrawer).toBe(true)
+      route.path = '/dashboard/users'
+      await flushPromises()
+      expect(store.navigationDrawer).toBe(false)
+      route.path = '/dashboard'
+    })
+
+    it('does not close the menu on a desktop when the page changes', async () => {
+      const { useAppStore } = await import('@/store/app')
+      await render()
+      route.path = '/dashboard/events'
+      await flushPromises()
+      expect(useAppStore().navigationDrawer).toBe(true)
+      route.path = '/dashboard'
+    })
+  })
+
+  it('copes with a page without a title and a user without an email', async () => {
+    route.meta = {}
+    me.email = undefined
     const w = await render()
-    expect(w.find('.group-head--active').text()).toContain('Operación')
+    expect(w.find('.crumbs__current').text()).toBe('')
+    route.name = 'Users'
+    await flushPromises()
+    expect(w.find('h1').text()).toBe('')
+    expect(w.find('.v-avatar').text()).toBe('?')
     route.name = 'MainDashboard'
+    route.meta = { pageTitle: 'Inicio' }
   })
 })

@@ -189,4 +189,36 @@ describe('GlobalSearch', () => {
     await vi.advanceTimersByTimeAsync(400)
     expect(document.body.querySelector('.search-overlay.v-overlay--active')).toBeNull()
   })
+
+  it('writes every kind of line, including the ones with missing data and unknown states', async () => {
+    api.get.mockResolvedValue({ data: { data: {
+      events: [{ id: 1, name: 'Sin fecha', owner: null, startDate: null, status: 'weird' }],
+      purchases: [{ id: 2, eventId: 1, event: 'E', buyer: 'B', amountCents: 100, currency: 'USD', status: 'odd' }],
+    } } })
+    const w = mountIt()
+    await openIt(w)
+    await type('xx')
+    expect(document.body.textContent).toContain('weird')
+    expect(document.body.textContent).toContain('odd')
+    expect(document.body.textContent).toContain('$1 · E')
+  })
+
+  it('closes with Escape (the dialog says so) and stops listening when unmounted', async () => {
+    const w = mountIt()
+    await openIt(w)
+    document.body.querySelector('.search-overlay')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    await flushPromises()
+    await vi.advanceTimersByTimeAsync(400)
+    expect(document.body.querySelector('.search-overlay.v-overlay--active')).toBeNull()
+    w.unmount()
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true }))
+    await flushPromises()
+    expect(field()).toBeNull()
+  })
+
+  it('shows the Mac shortcut on Apple devices', () => {
+    const spy = vi.spyOn(navigator, 'platform', 'get').mockReturnValue('MacIntel')
+    expect(mountIt().find('.kbd').text()).toBe('⌘K')
+    spy.mockRestore()
+  })
 })

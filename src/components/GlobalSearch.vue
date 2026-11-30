@@ -23,7 +23,7 @@ const optionId = (i: number) => `${uid}-opt-${i}`
 
 /** Only people who can open at least one kind of result get the search (the API drops the groups they cannot see). */
 const allowed = computed(() => ['admin.users.view', 'admin.events.view', 'admin.purchases.manage'].some(p => user.can(p)))
-const mac = typeof navigator !== 'undefined' && /mac|iphone|ipad/i.test(navigator.platform ?? '')
+const mac = /mac|iphone|ipad/i.test(navigator.platform)
 
 const GROUPS: { key: SearchGroupKey; title: string }[] = [
   { key: 'users', title: 'Cuentas' },

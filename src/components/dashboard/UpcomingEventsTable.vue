@@ -62,6 +62,7 @@ const open = (id: number) => router.push({ name: 'EventDetail', params: { id } }
 .table { width: 100%; min-width: 480px; border-collapse: collapse; font-size: 0.875rem; }
 th { text-align: left; font-size: 0.75rem; font-weight: 600; color: var(--ink-500); padding: 8px 8px; border-bottom: 1px solid #f1eae2; white-space: nowrap; }
 td { padding: 11px 8px; border-bottom: 1px solid #f6f0ea; color: var(--ink-700); }
+tbody tr:last-child td { border-bottom: 0; }
 th:first-child, td:first-child { padding-left: 0; }
 th:last-child, td:last-child { padding-right: 0; }
 .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }

@@ -42,4 +42,7 @@ describe('FunnelCard', () => {
     await w.find('button').trigger('click')
     expect(w.emitted('retry')).toHaveLength(1)
   })
+  it('shows an unknown step by its key', () => {
+    expect(card([{ key: 'mystery', count: 3 }, { key: 'paid', count: 1 }] as never).text()).toContain('mystery')
+  })
 })

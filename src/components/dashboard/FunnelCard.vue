@@ -23,7 +23,7 @@ const steps = computed(() =>
     return {
       ...step,
       label: LABELS[step.key] ?? step.key,
-      width: top.value > 0 ? Math.max(step.count > 0 ? 3 : 0, Math.round((step.count / top.value) * 100)) : 0,
+      width: Math.max(step.count > 0 ? 3 : 0, Math.round((step.count / Math.max(top.value, 1)) * 100)),
       /** Share of the step before (the first step has none). */
       rate: i > 0 && previous > 0 ? Math.round((step.count / previous) * 100) : null,
       lost: Math.max(0, previous - step.count),

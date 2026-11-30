@@ -63,4 +63,9 @@ describe('UpcomingEventsTable', () => {
     await w.find('button').trigger('click')
     expect(w.emitted('retry')).toHaveLength(1)
   })
+  it('copes with an unknown status and a missing total', () => {
+    const w = table({ items: [item({ status: 'mystery' })] })
+    expect(w.find('.tag').text()).toBe('Borrador')
+    expect(w.find('.more').exists()).toBe(false)
+  })
 })

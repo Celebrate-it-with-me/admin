@@ -47,7 +47,7 @@ beforeEach(() => {
 describe('MainDashboardView', () => {
   it('greets, says when it was updated and what it compares with, and shows every section', async () => {
     const w = await render()
-    expect(w.find('h2.greeting').text()).toBe('Hola, Ana')
+    expect(w.find('h1.greeting').text()).toBe('Hola, Ana')
     expect(w.find('.lead').text()).toMatch(/^Así va Quinvite · actualizado a las \d{1,2}:58 .* · comparado con los 30 días anteriores$/)
     const titles = w.findAll('h2.block__title').map(t => t.text())
     expect(titles).toEqual(['Indicadores', 'Actividad por día', 'Necesita atención', 'Embudo de activación', 'Próximos eventos', 'Carga de las próximas 8 semanas', 'Eventos por etapa', 'Uso real'])
@@ -56,7 +56,7 @@ describe('MainDashboardView', () => {
 
   it('greets without a name', async () => {
     me.name = ''
-    expect((await render()).find('h2.greeting').text()).toBe('Hola')
+    expect((await render()).find('h1.greeting').text()).toBe('Hola')
   })
 
   it('asks for the dashboard, the next seven days and the pending counters', async () => {
@@ -145,14 +145,34 @@ describe('MainDashboardView', () => {
     expect(calls('dashboard')).toHaveLength(1)
   })
 
-  it('ignores a late answer of the next seven days', async () => {
-    const late: ((v: unknown) => void)[] = []
-    http.get.mockImplementation((url: string) => (url === 'dashboard' ? Promise.resolve({ data: { data: dashboard() } }) : new Promise(r => late.push(r))))
-    const w = await render()
-    // second request while the first is pending: only the latest counts
+  it('ignores late answers (success or failure) of an older choice, for the dashboard and the next seven days', async () => {
     vi.stubEnv('DEV', true)
-    await w.findAll('.seg__btn')[0].trigger('click')
-    expect(late).toHaveLength(1)
+    const dash: { ok: (v: unknown) => void; no: (e: unknown) => void }[] = []
+    const next: { ok: (v: unknown) => void; no: (e: unknown) => void }[] = []
+    http.get.mockImplementation((url: string) => new Promise((ok, no) => (url === 'dashboard' ? dash : next).push({ ok, no })))
+    const w = mountUi(MainDashboardView, { global: { stubs: { RouterLink } } })
+    await flushPromises()
+    await w.find('input[type="checkbox"]').setValue(true)
+    await flushPromises()
+    expect(dash).toHaveLength(2)
+    expect(next).toHaveLength(2)
+    dash[1].ok({ data: { data: dashboard() } }); next[1].ok({ data: { data: upcoming } })
+    await flushPromises()
+    dash[0].no(new Error('late')); next[0].no(new Error('late'))
+    await flushPromises()
+    expect(w.findAll('[role="alert"]')).toHaveLength(0)
+    expect(w.text()).toContain('XV de Valentina')
+    // a late success is ignored too
+    await w.find('input[type="checkbox"]').setValue(false)
+    await w.find('input[type="checkbox"]').setValue(true)
+    await flushPromises()
+    dash[3].ok({ data: { data: dashboard({ kpis: { ...dashboard().kpis, signups: m(55, 1) } }) } }); next[3].ok({ data: { data: upcoming } })
+    await flushPromises()
+    dash[2].ok({ data: { data: dashboard({ kpis: { ...dashboard().kpis, signups: m(88, 1) } }) } }); next[2].ok({ data: { data: { ...upcoming, items: [] } } })
+    await flushPromises()
+    expect(w.text()).toContain('55')
+    expect(w.text()).not.toContain('88')
+    expect(w.text()).toContain('XV de Valentina')
   })
 
   it('hides the next-seven-days block without the events permission and gives the funnel the full row', async () => {

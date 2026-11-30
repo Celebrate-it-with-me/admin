@@ -38,4 +38,7 @@ describe('UsageCard', () => {
     await w.find('button').trigger('click')
     expect(w.emitted('retry')).toHaveLength(1)
   })
+  it('treats a missing answer rate as zero', () => {
+    expect(card({ usage: { ...usage, answerRate: undefined } }).find('[role="progressbar"]').attributes('aria-valuenow')).toBe('0')
+  })
 })

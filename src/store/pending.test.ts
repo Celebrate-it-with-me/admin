@@ -123,4 +123,27 @@ describe('pending store', () => {
     expect(s.health).toBeNull()
     expect(s.status).toBe('idle')
   })
+
+  it('copes with answers that carry no data', async () => {
+    api.get.mockResolvedValue({ data: {} })
+    const s = usePendingStore()
+    await s.load()
+    expect(s.status).toBe('ok')
+    expect(s.total).toBe(0)
+    expect(s.supportNew).toBe(0)
+    s.pending.supportNew = undefined
+    expect(s.total).toBe(0)
+    api.get.mockResolvedValue({})
+    await s.load(true)
+    expect(s.status).toBe('ok')
+  })
+
+  it('keeps the last health when a refresh returns nothing', async () => {
+    const s = usePendingStore()
+    await s.load()
+    api.get.mockImplementation((url: string) => (url === 'pending' ? reply(url) : Promise.resolve({ data: {} })))
+    await s.load(true)
+    expect(s.healthStatus).toBe('ok')
+    expect(s.health?.status).toBe('ok')
+  })
 })

@@ -36,4 +36,11 @@ describe('UpcomingWeeks', () => {
     await w.find('button').trigger('click')
     expect(w.emitted('retry')).toHaveLength(1)
   })
+  it('keeps a date under every other week in a narrow box', async () => {
+    Object.defineProperty(HTMLElement.prototype, 'clientWidth', { configurable: true, value: 300 })
+    const w = card()
+    await w.vm.$nextTick()
+    expect(w.findAll('.xlabel')).toHaveLength(4)
+    delete (HTMLElement.prototype as unknown as Record<string, unknown>).clientWidth
+  })
 })

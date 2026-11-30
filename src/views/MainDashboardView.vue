@@ -85,7 +85,7 @@ const updated = computed(() => (data.value ? formatClock(data.value.generatedAt)
   <section class="dash">
     <header class="head">
       <div class="head__text">
-        <h2 class="greeting">Hola{{ currentUser.user.name ? `, ${currentUser.user.name}` : '' }}</h2>
+        <h1 class="greeting">Hola{{ currentUser.user.name ? `, ${currentUser.user.name}` : '' }}</h1>
         <p class="lead">Así va Quinvite<span v-if="updated"> · actualizado a las {{ updated }}</span> · comparado con los {{ days }} días anteriores</p>
       </div>
       <div class="controls">
@@ -124,7 +124,14 @@ const updated = computed(() => (data.value ? formatClock(data.value.generatedAt)
 .lead { margin: 0; font-size: 0.875rem; line-height: 1.5; color: var(--ink-500); }
 .controls { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .internal { flex: none; }
-.internal :deep(.v-label) { font-size: 0.875rem; opacity: 1; color: var(--ink-700); }
+.internal :deep(.v-label) { font-size: 0.875rem; opacity: 1; color: var(--ink-700); margin-inline-start: 4px; }
+/* A rail you can see (>= 3:1 against white) and a switch that starts at the edge of its column. */
+.internal :deep(.v-selection-control) { min-height: 40px; }
+.internal :deep(.v-switch__track) { opacity: 1; background: #8c807a; }
+.internal :deep(.v-switch__thumb) { background: #fff; }
+.internal :deep(.v-selection-control--dirty .v-switch__track) { background: var(--rose-600); }
+.internal :deep(.v-selection-control__wrapper) { margin-inline-start: 0; }
+.internal :deep(.v-input__control) { margin-inline-start: 0; }
 .stack { display: flex; flex-direction: column; gap: 20px; transition: opacity 0.15s ease-out; }
 .is-loading { opacity: 0.55; pointer-events: none; }
 .row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }

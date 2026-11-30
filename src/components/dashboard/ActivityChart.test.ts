@@ -87,4 +87,14 @@ describe('ActivityChart', () => {
     await w.find('button').trigger('click')
     expect(w.emitted('retry')).toHaveLength(1)
   })
+
+  it('copes with a metric the API did not send and a narrow box (fewer date ticks)', async () => {
+    const desc = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'clientWidth')
+    Object.defineProperty(HTMLElement.prototype, 'clientWidth', { configurable: true, value: 300 })
+    const w = chart({ series: { dates, metrics: { eventsCreated: metric([0, 1, 0], [0, 0, 1]) } } })
+    await w.vm.$nextTick()
+    expect(w.find('.headline').text()).toContain('cuentas nuevas en 30 días')
+    expect(w.findAll('.xlabel')).toHaveLength(3)
+    if (desc) Object.defineProperty(HTMLElement.prototype, 'clientWidth', desc); else delete (HTMLElement.prototype as unknown as Record<string, unknown>).clientWidth
+  })
 })

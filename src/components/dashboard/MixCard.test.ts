@@ -51,4 +51,11 @@ describe('MixCard', () => {
     await w.find('button').trigger('click')
     expect(w.emitted('retry')).toHaveLength(1)
   })
+  it('copes with a grouping the API left out and with rows at zero', async () => {
+    const w = card({ mix: { type: [{ key: 'wedding', count: 0 }], stage: [{ key: 'draft', count: 1 }] } })
+    await w.findAll('.seg__btn')[0].trigger('click')
+    expect(w.text()).toContain('No hay eventos para agrupar por tipo')
+    await w.findAll('.seg__btn')[1].trigger('click')
+    expect(w.text()).toContain('No hay eventos para agrupar por plan')
+  })
 })

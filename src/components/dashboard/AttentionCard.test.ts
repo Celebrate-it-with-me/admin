@@ -87,4 +87,7 @@ describe('AttentionCard', () => {
       expect(line({ health: null, healthState: 'loading' }).text()).toContain('Comprobando')
     })
   })
+  it('uses the plural for several events over the free limit', () => {
+    expect(card({ pending: { overFreeLimit: { count: 2 } } }).text()).toContain('Eventos pasaron el tope gratis')
+  })
 })

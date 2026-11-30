@@ -38,11 +38,11 @@ const data = computed(() => props.series?.metrics[metric.value] ?? { current: []
 const dates = computed(() => props.series?.dates ?? [])
 /** Nothing happened in any metric, in either period: no chart, a message instead. */
 const quiet = computed(() => Object.values(props.series?.metrics ?? {}).every(m => !m || [...m.current, ...m.previous].every(v => !v)))
-const blockState = computed<BlockState>(() => (props.state === 'ready' && (quiet.value || dates.value.length < 2) ? 'empty' : props.state))
+const blockState = computed<BlockState>(() => (props.state === 'ready' && (dates.value.length < 2 || quiet.value) ? 'empty' : props.state))
 const scale = computed(() => niceScale(Math.max(0, ...data.value.current, ...data.value.previous)))
 const inner = computed(() => ({ w: Math.max(80, width.value - M.left - M.right), h: HEIGHT - M.top - M.bottom }))
 
-const x = (i: number) => M.left + (dates.value.length <= 1 ? 0 : (i / (dates.value.length - 1)) * inner.value.w)
+const x = (i: number) => M.left + (i / (dates.value.length - 1)) * inner.value.w
 const y = (v: number) => M.top + inner.value.h - (v / scale.value.top) * inner.value.h
 const line = (values: number[]) => values.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ')
 const area = computed(() => `${line(data.value.current)} L${x(dates.value.length - 1)},${y(0)} L${x(0)},${y(0)} Z`)
