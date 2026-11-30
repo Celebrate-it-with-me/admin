@@ -43,4 +43,8 @@ describe('UpcomingWeeks', () => {
     expect(w.findAll('.xlabel')).toHaveLength(4)
     delete (HTMLElement.prototype as unknown as Record<string, unknown>).clientWidth
   })
+  it('has whole-number ticks for a few events', () => {
+    const few = weeks.map((x, i) => ({ ...x, published: i === 0 ? 1 : 0, draft: 0 }))
+    expect(card({ weeks: few }).findAll('.grid text').map(t => t.text())).toEqual(['0', '1', '2', '3'])
+  })
 })

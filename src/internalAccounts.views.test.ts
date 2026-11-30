@@ -73,3 +73,39 @@ describe('hidden-accounts alert and empty states', () => {
     expect(sent()[0].internal).toBe(0)
   })
 })
+
+describe('the "include internal accounts" checkbox of the list filters (dev)', () => {
+  const internalBox = (w: Awaited<ReturnType<typeof render>>) => w.findAll('.v-checkbox').find(c => c.text().includes(LABEL))!.find('input')
+
+  it('Events: ticking it asks again including them', async () => {
+    vi.stubEnv('DEV', true)
+    const w = await render(EventsListView)
+    http.get.mockClear()
+    await internalBox(w).setValue(true)
+    await flushPromises()
+    expect(sent().some(p => p.internal === 1)).toBe(true)
+  })
+
+  it('Events: the payment-pending box filters too', async () => {
+    vi.stubEnv('DEV', true)
+    const w = await render(EventsListView)
+    http.get.mockClear()
+    await w.findAll('.v-checkbox').find(c => c.text().includes('pago pendiente'))!.find('input').setValue(true)
+    await flushPromises()
+    expect(sent().some(p => p.paymentPending === 1 || p.paymentPending === true)).toBe(true)
+  })
+
+  it('Users: ticking it shows "Quitar filtros", which clears it', async () => {
+    vi.stubEnv('DEV', true)
+    const w = await render(UsersListView)
+    expect(w.text()).not.toContain('Quitar filtros')
+    await internalBox(w).setValue(true)
+    await flushPromises()
+    expect(w.text()).toContain('Quitar filtros')
+    await w.findAll('button').find(b => b.text().includes('Quitar filtros'))!.trigger('click')
+    await flushPromises()
+    expect(w.text()).not.toContain('Quitar filtros')
+    expect(internalBox(w).element.checked).toBe(false)
+  })
+})
+

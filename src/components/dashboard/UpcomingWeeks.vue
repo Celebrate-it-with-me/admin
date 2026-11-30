@@ -16,7 +16,7 @@ const M = { top: 22, right: 8, bottom: 28, left: 28 }
 const hover = ref<number | null>(null)
 const weeks = computed(() => props.weeks ?? [])
 const totals = computed(() => weeks.value.map(w => w.published + w.draft))
-const scale = computed(() => niceScale(Math.max(0, ...totals.value), 3))
+const scale = computed(() => niceScale(Math.max(0, ...totals.value), 3, true))
 const inner = computed(() => ({ w: width.value - M.left - M.right, h: HEIGHT - M.top - M.bottom }))
 const slot = computed(() => inner.value.w / weeks.value.length)
 const barW = computed(() => Math.min(24, slot.value - 12))

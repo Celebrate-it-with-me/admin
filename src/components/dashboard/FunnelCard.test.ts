@@ -45,4 +45,16 @@ describe('FunnelCard', () => {
   it('shows an unknown step by its key', () => {
     expect(card([{ key: 'mystery', count: 3 }, { key: 'paid', count: 1 }] as never).text()).toContain('mystery')
   })
+
+  it('shows no share, no bar over 100 % and no drop for a step above the one before it (paid before publishing)', () => {
+    const w = card(f(10, 8, 6, 2, 5))
+    const paid = w.findAll('.funnel__row')[4]
+    expect(paid.find('.funnel__rate').text()).toBe('')
+    expect(paid.text()).not.toContain('250')
+    expect(w.text()).not.toContain('250')
+    const wide = card(f(10, 8, 6, 2, 50))
+    expect(wide.findAll('.funnel__bar')[4].attributes('style')).toContain('width: 100%')
+    // the biggest drop is the real one (Publicaron: 2 of 6), not the step that grew
+    expect(w.find('.drop').text()).toContain('Cargaron invitados y Publicaron')
+  })
 })

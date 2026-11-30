@@ -51,25 +51,25 @@ const logout = () => {
       <div v-for="g in groups" :key="g.key" class="section">
         <!-- Sections are plain headings (no folding): the whole menu is visible at once. A group without a title (Inicio) has none. -->
         <p v-if="g.title" class="section__title">{{ g.title }}</p>
-        <v-list nav density="compact" class="section__list" :aria-label="g.title || undefined">
-          <v-list-item
-            v-for="item in g.items"
-            :key="item.key"
-            :prepend-icon="item.icon"
-            :to="item.to"
-            :exact="!g.title"
-            color="primary"
-            rounded="lg"
-            class="item"
-          >
-            <v-list-item-title>{{ item.title }}</v-list-item-title>
-            <template v-if="hasAppend(item)" #append>
-              <span v-if="showSoon(item)" class="soon-tag" title="En construcción">Pronto</span>
-              <span v-else-if="item.key === 'Support'" class="nav-badge"><span aria-hidden="true">{{ pending.supportNew }}</span><span class="sr-only">{{ pending.supportNew === 1 ? '1 solicitud sin responder' : `${pending.supportNew} solicitudes sin responder` }}</span></span>
-              <span v-else class="nav-dot" :class="`nav-dot--${healthDot}`" role="img" :aria-label="HEALTH_DOT[healthDot]" :title="HEALTH_DOT[healthDot]" />
-            </template>
-          </v-list-item>
-        </v-list>
+        <ul class="section__list" :aria-label="g.title || undefined">
+          <li v-for="item in g.items" :key="item.key">
+            <v-list-item
+              :prepend-icon="item.icon"
+              :to="item.to"
+              :exact="!g.title"
+              color="primary"
+              rounded="lg"
+              class="item"
+            >
+              <v-list-item-title>{{ item.title }}</v-list-item-title>
+              <template v-if="hasAppend(item)" #append>
+                <span v-if="showSoon(item)" class="soon-tag" title="En construcción">Pronto</span>
+                <span v-else-if="item.key === 'Support'" class="nav-badge"><span aria-hidden="true">{{ pending.supportNew }}</span><span class="sr-only">{{ pending.supportNew === 1 ? '1 solicitud sin responder' : `${pending.supportNew} solicitudes sin responder` }}</span></span>
+                <span v-else class="nav-dot" :class="`nav-dot--${healthDot}`" role="img" :aria-label="HEALTH_DOT[healthDot]" :title="HEALTH_DOT[healthDot]" />
+              </template>
+            </v-list-item>
+          </li>
+        </ul>
       </div>
     </nav>
 
@@ -94,7 +94,7 @@ const logout = () => {
           <v-avatar color="rose-lighten-4" size="32" class="mr-2">
             <span class="text-caption font-weight-bold">{{ (currentUser.user.email ?? '?').slice(0, 1).toUpperCase() }}</span>
           </v-avatar>
-          <span class="d-none d-sm-inline">{{ currentUser.user.email }}</span>
+          <span class="d-none d-md-inline">{{ currentUser.user.email }}</span>
         </v-btn>
       </template>
       <v-list min-width="220">
@@ -120,8 +120,7 @@ const logout = () => {
 .menu { padding: 0 12px 12px; overflow-y: auto; }
 .section + .section { margin-top: 2px; }
 .section__title { margin: 0; padding: 8px 12px 2px; font-size: 0.6875rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-500); }
-.section__list { padding: 0; background: transparent; display: block; }
-.section__list :deep(.v-list-item + .v-list-item) { margin-top: 0; }
+.section__list { list-style: none; margin: 0; padding: 0; }
 .item { min-height: 34px !important; padding-block: 0 !important; }
 .item :deep(.v-list-item__prepend > .v-icon) { font-size: 20px; margin-inline-end: 12px; opacity: 0.85; }
 .item :deep(.v-list-item-title) { font-size: 0.875rem; }
@@ -129,12 +128,17 @@ const logout = () => {
 /* Touch: the targets reach 44 px. */
 @media (pointer: coarse), (max-width: 959px) { .item { min-height: 44px !important; } }
 .soon-tag { font-size: 0.6875rem; font-weight: 700; color: #7a5c1e; background: #f6ecd4; border-radius: 6px; padding: 1px 6px; }
-.crumbs { display: flex; align-items: baseline; gap: 8px; margin-left: 16px; min-width: 0; font-size: 0.875rem; color: var(--ink-500); }
+.crumbs { display: flex; align-items: baseline; gap: 8px; margin-left: 16px; min-width: 0; flex: 0 1 auto; white-space: nowrap; font-size: 0.875rem; color: var(--ink-500); }
 .crumbs__root { display: none; }
 /* Every page keeps its title as it was (Fraunces, 24 px); only Inicio turns it into a small crumb. */
 .page-title { font-family: var(--font-heading); font-size: 1.5rem; font-weight: 500; line-height: 1.2; margin: 0; color: var(--ink-900); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .crumbs__current { font-size: 0.875rem; font-weight: 600; color: var(--ink-900); }
 @media (min-width: 600px) { .crumbs__root { display: inline; } }
+/* On a phone the long titles (Salud del sistema) are shown whole: smaller, and they may take a second line before being cut. */
+@media (max-width: 599px) {
+  .crumbs { margin-left: 4px; white-space: normal; }
+  .page-title { font-size: 1.25rem; line-height: 1.15; white-space: normal; overflow: visible; }
+}
 .nav-badge { min-width: 20px; height: 20px; box-sizing: border-box; padding: 0 6px; display: inline-flex; align-items: center; justify-content: center; border-radius: 10px; background: var(--rose-600); color: #fff; font-size: 0.75rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 .nav-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
 .nav-dot--ok { background: #2f7d4f; }
