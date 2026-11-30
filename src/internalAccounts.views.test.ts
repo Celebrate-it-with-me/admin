@@ -8,6 +8,7 @@ import EventsListView from '@/modules/events/views/EventsListView.vue'
 const http = vi.hoisted(() => ({ get: vi.fn() }))
 vi.mock('@/services/axios', () => ({ API: http }))
 vi.mock('vue-router', () => ({ useRouter: () => ({ push: vi.fn() }) }))
+vi.mock('@/store/pending', () => ({ usePendingStore: () => ({ pending: {}, status: 'ok', health: null, healthStatus: 'idle', load: vi.fn() }) }))
 vi.mock('@/store/currentUser', () => ({ useCurrentUserStore: () => ({ user: { name: 'Ana' }, can: () => true }) }))
 const display = vi.hoisted(() => ({ small: null as unknown as { value: boolean } }))
 vi.mock('vuetify', async orig => {
@@ -17,7 +18,7 @@ vi.mock('vuetify', async orig => {
 })
 
 const LABEL = 'Incluir cuentas internas'
-const stubs = { UserFormDialog: true, EventChips: true, KpiCard: true, FunnelCard: true, AttentionCard: true, ActivityChart: true, MixCard: true, UpcomingWeeks: true, RouterLink: true }
+const stubs = { UserFormDialog: true, EventChips: true, KpiStrip: true, FunnelCard: true, AttentionCard: true, ActivityChart: true, MixCard: true, UpcomingWeeks: true, UpcomingEventsTable: true, UsageCard: true, RouterLink: true }
 const listReply = (hidden: number) => ({ data: { data: [], meta: { total: 0, hiddenInternal: hidden } } })
 const sent = () => http.get.mock.calls.map(c => (c[1] as { params: Record<string, unknown> }).params)
 
