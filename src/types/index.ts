@@ -9,6 +9,8 @@ export interface CurrentUser {
   email?: string
   roles?: StaffRole[]
   permissions?: string[]
+  /** `local | testing | staging | production`, from userInfo (the environment tag next to the logo). */
+  environment?: string
   /** Two-factor flags from userInfo; `twoFactorSetupRequired`: the server forces her to enrol and has locked the rest. */
   security?: { twoFactorEnabled: boolean; twoFactorSetupRequired: boolean }
   [key: string]: unknown
@@ -45,20 +47,69 @@ export interface AttentionItem {
   examples: { eventId?: number; label?: string; status?: string; used?: number; max?: number | null }[]
 }
 
+/** Blocks of `GET dashboard` that can fail on their own (`errors` lists the ones that did). */
+export type DashboardBlockKey = 'kpis' | 'series' | 'funnel' | 'mix' | 'upcomingWeeks' | 'usage' | 'attention'
+
+export type DashboardKpis = Record<'signups' | 'eventsCreated' | 'published' | 'paid', MetricPair> & Partial<Record<'revenueCents' | 'refundedCents', MetricPair>>
+
+/**
+ * `GET dashboard`. A block that failed travels as `null` (named in `errors`); a key that is absent is an older API.
+ * The money keys are absent for support.
+ */
 export interface DashboardData {
   days: number
   includeInternal: boolean
   generatedAt: string
-  kpis: Record<'signups' | 'eventsCreated' | 'published' | 'paid', MetricPair> & Partial<Record<'revenueCents' | 'refundedCents', MetricPair>>
-  series: DashboardCharts['series']
-  mix: DashboardCharts['mix']
-  upcomingWeeks: DashboardCharts['upcomingWeeks']
-  funnel: { key: 'signups' | 'event' | 'guests' | 'published' | 'paid'; count: number }[]
-  usage: { guests: number; attending: number; answered: number; answerRate: number; upcoming: number; upcomingDraft: number; liveEvents: number }
-  attention: AttentionItem[]
+  /** Zone the days of the series are in. */
+  timezone?: string
+  kpis?: DashboardKpis | null
+  series?: DashboardCharts['series'] | null
+  mix?: DashboardCharts['mix'] | null
+  upcomingWeeks?: DashboardCharts['upcomingWeeks'] | null
+  funnel?: { key: 'signups' | 'event' | 'guests' | 'published' | 'paid'; count: number }[] | null
+  usage?: DashboardUsage | null
+  attention?: AttentionItem[] | null
+  errors?: Partial<Record<DashboardBlockKey, string>>
 }
 
-export type SeriesKey = 'signups' | 'eventsCreated' | 'published' | 'paid' | 'revenueCents'
+export interface DashboardUsage { guests: number; attending: number; answered: number; answerRate: number; upcoming: number; upcomingDraft: number; liveEvents: number }
+
+export type UpcomingStatus = 'published' | 'draft' | 'payment_pending'
+
+/** `GET dashboard/upcoming`. */
+export interface UpcomingEvents {
+  from: string
+  to: string
+  total: number
+  items: { id: number; name: string; startDate: string; timezone?: string | null; plan: { slug: string; name: string } | null; guests: number; answered: number; status: UpcomingStatus }[]
+}
+
+/** `GET pending`: a key is absent when the person lacks the permission for it. */
+export interface PendingData {
+  supportNew?: { count: number; oldestAt: string | null }
+  draftsSoon?: { count: number; from: string; to: string }
+  paymentsFailed?: { count: number; failed: number; needsReview: number }
+  couponsEnding?: { count: number }
+  overFreeLimit?: { count: number }
+}
+
+export type HealthState = 'ok' | 'warning' | 'error' | 'unknown'
+
+/** `GET health/summary`. */
+export interface HealthSummary {
+  status: HealthState
+  checkedAt: string
+  items: { key: string; status: HealthState; detail?: string }[]
+}
+
+/** `GET search`: a group is absent without the permission for it. */
+export interface SearchResults {
+  users?: { id: number; name: string; email: string; internal?: boolean }[]
+  events?: { id: number; name: string; owner: string | null; startDate: string | null; status: string; internal?: boolean }[]
+  purchases?: { id: number; eventId: number; event: string; buyer: string | null; amountCents: number; currency: string; status: string; internal?: boolean }[]
+}
+
+export type SeriesKey = 'signups' | 'eventsCreated' | 'published' | 'paid' | 'revenueCents' | 'refundedCents'
 
 export interface DashboardCharts {
   series: { dates: string[]; metrics: Partial<Record<SeriesKey, { current: number[]; previous: number[] }>> }
