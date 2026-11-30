@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useDisplay } from 'vuetify'
 import EventChips from '../components/EventChips.vue'
+import { canIncludeInternal } from '@/utils/internalAccounts'
 import { fetchEvents } from '../services/eventsApi'
 import { dateLabel, emptyFilters, hasActiveFilters, PLAN_OPTIONS, SORT_OPTIONS, STAGE_OPTIONS, STATUS_OPTIONS, TYPE_OPTIONS, typeName } from '../labels'
 import type { EventFilters, EventRow } from '../types'
@@ -18,6 +19,7 @@ const loading = ref(true)
 const failed = ref(false)
 // Events of internal accounts (demo and staff) are left out by default: how many, so the screen can say so.
 const hiddenInternal = ref(0)
+const showInternal = canIncludeInternal()
 const showFilters = ref(false)
 
 const filters = ref<EventFilters>(emptyFilters())
@@ -96,7 +98,7 @@ const headers = [
             <v-col cols="6" md="3"><v-text-field v-model="filters.to" label="Evento hasta" type="date" hide-details /></v-col>
             <v-col cols="12" md="6" class="d-flex flex-wrap align-center column-gap-4">
               <v-checkbox v-model="filters.paymentPending" label="Con pago pendiente" hide-details density="comfortable" />
-              <v-checkbox v-model="filters.internal" label="Incluir cuentas internas" hide-details density="comfortable" />
+              <v-checkbox v-if="showInternal" v-model="filters.internal" label="Incluir cuentas internas" hide-details density="comfortable" />
             </v-col>
           </v-row>
         </div>
@@ -108,7 +110,7 @@ const headers = [
       </div>
     </v-card>
 
-    <v-alert v-if="hiddenInternal > 0 && !filters.internal && !failed" type="info" variant="tonal" density="compact" class="mb-4">
+    <v-alert v-if="showInternal && hiddenInternal > 0 && !filters.internal && !failed" type="info" variant="tonal" density="compact" class="mb-4">
       {{ hiddenInternal }} {{ hiddenInternal === 1 ? 'evento de una cuenta interna está oculto' : 'eventos de cuentas internas (demo y personal) están ocultos' }}.
       <template #append><v-btn variant="text" @click="filters = { ...filters, internal: true }">Mostrarlos</v-btn></template>
     </v-alert>
@@ -129,7 +131,7 @@ const headers = [
         item-value="id"
         :items-per-page-options="[10, 25, 50]"
         items-per-page-text="Por página"
-        :no-data-text="active ? 'Ningún evento coincide con estos filtros.' : hiddenInternal > 0 ? 'No hay eventos de clientas todavía; abajo del buscador puedes mostrar los de cuentas internas.' : 'Todavía no hay eventos.'"
+        :no-data-text="active ? 'Ningún evento coincide con estos filtros.' : showInternal && hiddenInternal > 0 ? 'No hay eventos de clientas todavía; abajo del buscador puedes mostrar los de cuentas internas.' : 'Todavía no hay eventos.'"
         loading-text="Cargando…"
         hover
         @click:row="(_: Event, { item }: { item: EventRow }) => open(item.id)"

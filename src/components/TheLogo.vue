@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import { useAppStore } from "@/store/app";
-const store = useAppStore()
+import EnvTag from "@/components/EnvTag.vue";
 </script>
 
 <template>
@@ -11,7 +10,7 @@ const store = useAppStore()
       <circle cx="31" cy="9" r="3" fill="#e6cf93" />
     </svg>
     <span class="logo__name">Quinvite</span>
-    <span v-if="store.developmentMode" class="logo__env">dev</span>
+    <env-tag />
   </span>
 </template>
 
@@ -19,5 +18,4 @@ const store = useAppStore()
 .logo { display: inline-flex; align-items: center; gap: 10px; }
 .logo__mark { width: 36px; height: 36px; font-family: var(--font-heading); }
 .logo__name { font-family: var(--font-heading); font-size: 1.5rem; font-weight: 500; color: var(--ink-900); }
-.logo__env { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #7a5c1e; background: #f6ecd4; border-radius: 6px; padding: 2px 6px; }
 </style>

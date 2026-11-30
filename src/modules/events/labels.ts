@@ -1,3 +1,4 @@
+import { canIncludeInternal } from '@/utils/internalAccounts'
 import type { EventFilters, EventStage, EventStatus } from './types'
 
 /** Pure helpers of the Events module: labels, chip colors and request parameters. */
@@ -68,7 +69,7 @@ export function buildListParams(f: EventFilters, page: number, perPage: number):
   if (f.from) p.from = f.from
   if (f.to) p.to = f.to
   if (f.paymentPending) p.paymentPending = 1
-  if (f.internal) p.internal = 1
+  if (f.internal && canIncludeInternal()) p.internal = 1
   return p
 }
 
