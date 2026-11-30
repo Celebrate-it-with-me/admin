@@ -6,6 +6,7 @@ import { API } from '@/services/axios'
 import { useCurrentUserStore } from '@/store/currentUser'
 import { ROLE_LABELS } from '@/composables/useAuditLabels'
 import UserFormDialog from '../components/UserFormDialog.vue'
+import { canIncludeInternal } from '@/utils/internalAccounts'
 import { buildListParams, dateLabel } from '../helpers'
 import type { UserFilters, UserRow } from '../types'
 
@@ -24,6 +25,7 @@ const hasFilters = computed(() => !!(filters.value.search || filters.value.kind 
 
 // Internal accounts (demo and staff) are left out by default: how many, so the screen can say so.
 const hiddenInternal = ref(0)
+const showInternal = canIncludeInternal()
 
 let latest = 0
 const load = async () => {
@@ -89,13 +91,13 @@ const onSaved = () => { createOpen.value = false; load() }
           <v-select v-model="filters.status" :items="[{ title: 'Activas', value: 'active' }, { title: 'Suspendidas', value: 'suspended' }]" label="Estado" clearable hide-details />
         </v-col>
         <v-col cols="12" md="4" class="d-flex align-center justify-space-between flex-wrap">
-          <v-checkbox v-model="filters.internal" label="Incluir cuentas internas" hide-details density="comfortable" />
-          <v-btn v-if="hasFilters" variant="text" prepend-icon="mdi-filter-off-outline" @click="clear">Quitar filtros</v-btn>
+          <v-checkbox v-if="showInternal" v-model="filters.internal" label="Incluir cuentas internas" hide-details density="comfortable" />
+          <v-btn v-if="hasFilters" class="ml-auto" variant="text" prepend-icon="mdi-filter-off-outline" @click="clear">Quitar filtros</v-btn>
         </v-col>
       </v-row>
     </v-card>
 
-    <v-alert v-if="hiddenInternal > 0 && !filters.internal && !failed" type="info" variant="tonal" density="compact" class="mb-4">
+    <v-alert v-if="showInternal && hiddenInternal > 0 && !filters.internal && !failed" type="info" variant="tonal" density="compact" class="mb-4">
       {{ hiddenInternal }} {{ hiddenInternal === 1 ? 'cuenta interna está oculta' : 'cuentas internas (demo y personal) están ocultas' }}.
       <template #append><v-btn variant="text" @click="filters = { ...filters, internal: true }">Mostrarlos</v-btn></template>
     </v-alert>

@@ -1,3 +1,4 @@
+import { canIncludeInternal } from '@/utils/internalAccounts'
 import type { UserFilters } from './types'
 
 /** Query string of the list: empty filters are left out so the URL stays clean. */
@@ -6,7 +7,7 @@ export function buildListParams(f: UserFilters, page: number, perPage: number): 
   if (f.search.trim()) params.search = f.search.trim()
   if (f.kind) params.kind = f.kind
   if (f.status) params.status = f.status
-  if (f.internal) params.internal = 1
+  if (f.internal && canIncludeInternal()) params.internal = 1
   return params
 }
 

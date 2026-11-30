@@ -4,6 +4,7 @@ import { useCurrentUserStore } from "@/store/currentUser";
 import { API } from "@/services/axios";
 import { formatMoney } from "@/composables/useMoney";
 import type { DashboardData } from "@/types";
+import { canIncludeInternal } from '@/utils/internalAccounts'
 import KpiCard from "@/components/dashboard/KpiCard.vue";
 import FunnelCard from "@/components/dashboard/FunnelCard.vue";
 import AttentionCard from "@/components/dashboard/AttentionCard.vue";
@@ -15,6 +16,7 @@ const currentUser = useCurrentUserStore()
 
 const days = ref(30)
 const includeInternal = ref(false)
+const showInternal = canIncludeInternal()
 const data = ref<DashboardData | null>(null)
 const loading = ref(true)
 const failed = ref(false)
@@ -25,7 +27,7 @@ const load = async () => {
   loading.value = true
   failed.value = false
   try {
-    const res = await API.get('dashboard', { params: { days: days.value, internal: includeInternal.value ? 1 : 0 } })
+    const res = await API.get('dashboard', { params: { days: days.value, internal: showInternal && includeInternal.value ? 1 : 0 } })
     if (request !== latest) return // a newer choice is already on its way
     data.value = res.data.data
   } catch {
@@ -71,7 +73,7 @@ const kpis = computed(() => {
           <v-btn :value="30">30 días</v-btn>
           <v-btn :value="90">90 días</v-btn>
         </v-btn-toggle>
-        <v-switch v-model="includeInternal" color="primary" density="compact" hide-details label="Incluir cuentas internas" />
+        <v-switch v-if="showInternal" v-model="includeInternal" color="primary" density="compact" hide-details label="Incluir cuentas internas" />
       </div>
     </header>
 
